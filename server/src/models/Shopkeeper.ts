@@ -7,7 +7,7 @@ export interface IShopkeeper extends Document {
   password: string
   phone: string
   shopAddress: string
-  shopSlug: string
+  uniqueShopId: string
   qrCode: string
 }
 
@@ -43,7 +43,7 @@ const shopkeeperSchema = new Schema<IShopkeeper>(
       required: true,
       trim: true,
     },
-    shopSlug: {
+    uniqueShopId: {
       type: String,
       unique: true,
       trim: true,
