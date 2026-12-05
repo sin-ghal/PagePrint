@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, useCallback } from "react"
 import { useRouter } from "next/navigation"
 
-// ─── Types ────────────────────────────────────────────────────────────────────
 type FileKind = "pdf" | "image" | "unsupported"
 
 interface ViewerTarget {
@@ -45,7 +44,6 @@ export default function ViewerPage() {
 
   const backendUrl = (process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:4000").replace(/\/+$/, "")
 
-  // ── Fetch binary from our server (auth protected) ─────────────────────────
   const fetchBinary = useCallback(async (t: ViewerTarget): Promise<ArrayBuffer> => {
     const fileUrl = `${backendUrl}/api/v1/shopkeeper/file/${t.jobId}/${t.fileIndex}`
     const res = await fetch(fileUrl, {
@@ -56,7 +54,6 @@ export default function ViewerPage() {
     return res.arrayBuffer()
   }, [backendUrl])
 
-  // ── Render one PDF page onto screen canvas (HiDPI crisp) ──────────────────
   const renderPage = useCallback(async (pdf: any, num: number, s: number) => {
     if (!canvasRef.current) return
     if (renderTask.current) {
@@ -84,15 +81,12 @@ export default function ViewerPage() {
     renderTask.current = null
   }, [])
 
-  // ── Load PDF ───────────────────────────────────────────────────────────────
   const loadPdf = useCallback(async (t: ViewerTarget) => {
     setStatus("loading")
     try {
       const buffer = await fetchBinary(t)
 
-      // Dynamic import keeps the worker bundle lazy
       const pdfjsLib = await import("pdfjs-dist")
-      // Serve worker locally from /public — avoids CDN fetch failures
       pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.js"
 
       const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise
@@ -107,7 +101,6 @@ export default function ViewerPage() {
     }
   }, [fetchBinary, renderPage])
 
-  // ── Load Image ─────────────────────────────────────────────────────────────
   const loadImage = useCallback(async (t: ViewerTarget) => {
     setStatus("loading")
     try {
@@ -121,7 +114,6 @@ export default function ViewerPage() {
     }
   }, [fetchBinary])
 
-  // ── Clear off-screen print canvases to release RAM ────────────────────────
   const cleanupPrintArea = useCallback(() => {
     const container = printAreaRef.current
     if (!container) return
@@ -135,7 +127,6 @@ export default function ViewerPage() {
     setPrintProgress({ current: 0, total: 0 })
   }, [])
 
-  // ── High-DPI Multi-Page Print Handler ─────────────────────────────────────
   const handlePrint = useCallback(async () => {
     if (status !== "done" || printing || !printAreaRef.current) return
 
@@ -171,7 +162,6 @@ export default function ViewerPage() {
       try {
         const pdf = pdfDocRef.current
         const numPages = pdf.numPages
-        // 300 DPI for typical jobs, scaled cleanly for huge multi-page PDFs to avoid OOM
         const targetDpi = numPages <= 15 ? 300 : numPages <= 40 ? 240 : 180
         const targetScale = targetDpi / 72
 
@@ -212,7 +202,6 @@ export default function ViewerPage() {
     }
   }, [status, printing, kind, imgSrc, fileName, cleanupPrintArea])
 
-  // ── Resolve viewer target from session/localStorage (keeps URL clean) ─────
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search)
     const paramJobId = urlParams.get("jobId")
@@ -249,14 +238,12 @@ export default function ViewerPage() {
         })
         return
       } catch {
-        // fall through to empty target error
       }
     }
 
     setTarget({ jobId: "", fileIndex: "0", name: "", token: authToken })
   }, [])
 
-  // ── Load file once target is resolved ──────────────────────────────────────
   useEffect(() => {
     if (!target) return
     if (!target.jobId || !target.token) {
@@ -275,14 +262,12 @@ export default function ViewerPage() {
     else router.push("/dashboard")
   }
 
-  // ── Re-render on page change ──────────────────────────────────────────────
   useEffect(() => {
     if (pdfDocRef.current && status === "done") {
       renderPage(pdfDocRef.current, pageNum, PREVIEW_SCALE)
     }
-  }, [pageNum])  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pageNum, status, renderPage])
 
-  // ── Intercept Ctrl+P for 300-DPI print, block Ctrl+S, cleanup after print ─
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") {
@@ -302,13 +287,11 @@ export default function ViewerPage() {
     }
   }, [handlePrint, cleanupPrintArea])
 
-  // ── Cleanup blob URL & print canvases on unmount ──────────────────────────
   useEffect(() => () => {
     if (imgSrc) URL.revokeObjectURL(imgSrc)
     cleanupPrintArea()
   }, [imgSrc, cleanupPrintArea])
 
-  // ─── Render ────────────────────────────────────────────────────────────────
   return (
     <div
       id="viewer-root"
@@ -320,7 +303,6 @@ export default function ViewerPage() {
       }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {/* Top bar */}
       <div
         className="no-print flex items-center justify-between px-4 md:px-6 py-3 gap-3 flex-wrap shadow-sm"
         style={{ backgroundColor: "#ffffff", borderBottom: "1px solid #e5e7eb" }}
@@ -348,7 +330,6 @@ export default function ViewerPage() {
           📄 {fileName || `File ${Number(fileIndex) + 1}`}
         </p>
 
-        {/* Controls */}
         <div className="flex items-center gap-2 flex-wrap">
           {kind === "pdf" && status === "done" && (
             <>
@@ -391,7 +372,6 @@ export default function ViewerPage() {
         </div>
       </div>
 
-      {/* Content area */}
       <div className="viewer-stage flex-1 flex items-center justify-center p-4 md:p-6 overflow-auto">
         {status === "loading" && (
           <div className="no-print text-center">
@@ -425,7 +405,6 @@ export default function ViewerPage() {
           </div>
         )}
 
-        {/* PDF canvas */}
         {kind === "pdf" && (
           <canvas
             ref={canvasRef}
@@ -436,12 +415,11 @@ export default function ViewerPage() {
               borderRadius: "10px",
               border: "1px solid #e5e7eb",
               boxShadow: "0 10px 30px rgba(26, 26, 46, 0.1)",
-              pointerEvents: "none",   // disables drag-to-save
+              pointerEvents: "none",
             }}
           />
         )}
 
-        {/* Image viewer */}
         {kind === "image" && status === "done" && imgSrc && (
           <img
             src={imgSrc}
@@ -460,18 +438,7 @@ export default function ViewerPage() {
         )}
       </div>
 
-      {/* High-DPI print container (visible only in @media print) */}
       <div id="print-area" ref={printAreaRef} aria-hidden="true" />
-
-      {/* Footer note */}
-      <div
-        className="no-print text-center py-2.5"
-        style={{ backgroundColor: "#ffffff", borderTop: "1px solid #e5e7eb" }}
-      >
-        <p className="text-xs font-medium" style={{ color: "#6b7280" }}>
-          🔒 Viewing only — file is auto-deleted after printing
-        </p>
-      </div>
     </div>
   )
 }

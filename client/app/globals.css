@@ -8,7 +8,6 @@
   75% { transform: translateX(2px); }
 }
 
-/* ─── Secure Viewer Print Styles ───────────────────────────────────────────── */
 #print-area {
   display: none;
 }
