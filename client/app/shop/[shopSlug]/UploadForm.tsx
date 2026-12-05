@@ -19,7 +19,7 @@ interface Shop {
   ownerName?: string
 }
 
-export default function UploadForm({ uniqueShopId, shop }: { uniqueShopId: string; shop: Shop }) {
+export default function UploadForm({ shopSlug, shop }: { shopSlug: string; shop: Shop }) {
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [jobId, setJobId] = useState("")
@@ -101,7 +101,7 @@ export default function UploadForm({ uniqueShopId, shop }: { uniqueShopId: strin
         formData.append(`sides[${i}]`, opt.sides)
         formData.append(`pages[${i}]`, opt.pages)
       })
-      const res = await API.post(`/customer/create/${uniqueShopId}`, formData)
+      const res = await API.post(`/customer/create/${shopSlug}`, formData)
       if (res.data?.success) {
         setJobId(res.data.jobId)
         setSubmitted(true)

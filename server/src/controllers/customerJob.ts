@@ -41,11 +41,11 @@ const scheduleJobCleanup = (jobId: string): void => {
 
 export const createJob = async (req: Request, res: Response): Promise<any> => {
   try {
-    const rawSlug = req.params.uniqueShopId
+    const rawSlug = req.params.shopSlug
     const cleanSlug = (Array.isArray(rawSlug) ? rawSlug[0] : rawSlug || "").trim()
 
     const shopkeeper = await Shopkeeper.findOne({
-      uniqueShopId: { $regex: new RegExp(`^${cleanSlug}$`, "i") },
+      shopSlug: { $regex: new RegExp(`^${cleanSlug}$`, "i") },
     })
     if (!shopkeeper) {
       return res.status(404).json({
@@ -160,11 +160,11 @@ export const getJobStatus = async (req: Request, res: Response): Promise<any> =>
 
 export const getShopDetails = async (req: Request, res: Response): Promise<any> => {
   try {
-    const rawSlug = req.params.uniqueShopId
+    const rawSlug = req.params.shopSlug
     const cleanSlug = (Array.isArray(rawSlug) ? rawSlug[0] : rawSlug || "").trim()
 
     const shop: any = await Shopkeeper.findOne({
-      uniqueShopId: { $regex: new RegExp(`^${cleanSlug}$`, "i") },
+      shopSlug: { $regex: new RegExp(`^${cleanSlug}$`, "i") },
     })
       .select("shopName shopAddress phone name")
   

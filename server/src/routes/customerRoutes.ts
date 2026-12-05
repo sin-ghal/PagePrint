@@ -4,8 +4,8 @@ import { createJob, getJobStatus, getShopDetails } from "../controllers/customer
 
 const router = express.Router()
 
-router.get("/shop/:uniqueShopId", getShopDetails)
-router.post("/create/:uniqueShopId", upload.array("files", 5), validateAndUploadToCloudinary, createJob)
+router.get("/shop/:shopSlug", getShopDetails)
+router.post("/create/:shopSlug", upload.array("files", 5), validateAndUploadToCloudinary, createJob)
 router.get("/status/:jobId", getJobStatus)
 
 export default router
