@@ -3,7 +3,7 @@ import { v2 as cloudinary } from "cloudinary"
 import { fromBuffer } from "file-type"
 import { Request, Response, NextFunction } from "express"
 
-// ─── Allowed types ────────────────────────────────────────────────────────────
+
 const ALLOWED_EXTENSIONS = new Set([
   "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx",
   "png", "jpg", "jpeg", "txt", "csv",
@@ -22,7 +22,7 @@ const DANGEROUS_MIMES = new Set([
   "application/x-7z-compressed",
 ])
 
-// ─── Step 1: multer collects files into memory ───────────────────────────────
+
 export const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
@@ -31,7 +31,7 @@ export const upload = multer({
   },
 })
 
-// ─── Step 2: validate + upload to Cloudinary ─────────────────────────────────
+
 export const validateAndUploadToCloudinary = async (
   req: Request,
   res: Response,
@@ -62,31 +62,31 @@ export const validateAndUploadToCloudinary = async (
           return
         }
 
-        // Check against allowlist (by detected ext OR original filename ext)
+        
         if (!ALLOWED_EXTENSIONS.has(detectedType.ext) && !ALLOWED_EXTENSIONS.has(fileExt)) {
           res.status(400).json({ success: false, message: `File type not allowed: .${detectedType.ext}` })
           return
         }
       } else {
-        // file-type returned undefined (e.g. plain text, CSV, or certain document types)
+        
         if (!TEXT_BASED_MIMES.has(file.mimetype) && !ALLOWED_EXTENSIONS.has(fileExt)) {
           res.status(400).json({ success: false, message: `Could not verify file type for "${file.originalname}".` })
           return
         }
       }
 
-      // ── Upload buffer directly to Cloudinary ─────────────────────────────
+      
       const imageTypes = ["image/png", "image/jpeg", "image/jpg"]
       const resourceType = imageTypes.includes(file.mimetype) ? "image" : "raw"
 
-      // Strip existing extension & sanitize all non-alphanumeric chars to prevent Cloudinary invalid public_id errors
+      //  errors
       const cleanBaseName = file.originalname
         .replace(/\.[^/.]+$/, "")
         .replace(/[^a-zA-Z0-9_-]/g, "_")
         .replace(/_+/g, "_")
         .slice(0, 50) || "file"
 
-      // For "raw" files (PDFs, Office Docs), Cloudinary needs the extension in public_id
+      
       const publicId = resourceType === "raw" && fileExt
         ? `${Date.now()}-${cleanBaseName}.${fileExt}`
         : `${Date.now()}-${cleanBaseName}`
@@ -125,7 +125,7 @@ export const validateAndUploadToCloudinary = async (
   }
 }
 
-// ─── Multer-specific error handler ───────────────────────────────────────────
+
 export const multerErrorHandler = (
   err: any,
   req: Request,

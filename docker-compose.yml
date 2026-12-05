@@ -19,8 +19,7 @@ services:
     build:
       context: ./client
       args:
-        # NEXT_PUBLIC_* is baked at build time. Browser calls the host-exposed
-        # server port, so localhost is correct here.
+
         NEXT_PUBLIC_BACKEND_URL: http://localhost:4000
     container_name: pageprint-client
     restart: unless-stopped
@@ -29,10 +28,7 @@ services:
     ports:
       - "3000:3000"
     environment:
-      # Server-side (SSR) fetches run inside this container, where "localhost"
-      # means the container itself. Use the Docker service name so SSR can reach
-      # the backend over the bridge network. Browser fetches still use the
-      # host-exposed localhost:4000 via NEXT_PUBLIC_BACKEND_URL (build-time).
+
       BACKEND_INTERNAL_URL: http://server:4000
     networks:
       - pageprint-net
