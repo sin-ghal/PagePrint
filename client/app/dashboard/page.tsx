@@ -39,7 +39,17 @@ export default function DashboardPage() {
   const fetchQR = async () => {
     try {
       const res = await API.get("/shopkeeper/my-qr", { headers: { Authorization: `Bearer ${token}` } })
-      if (res.data.success) setQrCode(res.data.qrCode)
+      if (res.data.success) {
+        setQrCode(res.data.qrCode)
+        // Server se fresh data lo — localStorage ke stale user pe depend mat karo
+        setUser((prev: any) => ({
+          ...prev,
+          shopName:    res.data.shopName,
+          name:        res.data.name,
+          phone:       res.data.phone,
+          shopAddress: res.data.shopAddress,
+        }))
+      }
     } catch (err) {}
   }
 

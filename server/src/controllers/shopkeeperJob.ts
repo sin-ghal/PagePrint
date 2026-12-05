@@ -20,6 +20,9 @@ export const getMyQR = async (req: AuthRequest, res: Response): Promise<any> => 
       qrCode: shop.qrCode,
       shopSlug: shop.shopSlug,
       shopName: shop.shopName,
+      name: shop.name,
+      phone: shop.phone,
+      shopAddress: shop.shopAddress,
     })
   } catch (error: any) {
     return res.status(500).json({
