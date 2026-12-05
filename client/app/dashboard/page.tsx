@@ -191,7 +191,7 @@ export default function DashboardPage() {
                           </div>
                           {file.url ? (
                             <a
-                              href={file.url}
+                              href={`/viewer?jobId=${job.jobId}&fileIndex=${i}&name=${encodeURIComponent(file.name)}&token=${token}`}
                               target="_blank"
                               rel="noreferrer"
                               className="px-4 py-2 rounded-lg text-sm font-medium ml-4 transition hover:shadow-lg hover:scale-105 active:scale-95 cursor-pointer"
