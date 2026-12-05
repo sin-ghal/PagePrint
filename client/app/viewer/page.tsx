@@ -1,10 +1,17 @@
 "use client"
 
-import { useEffect, useRef, useState, useCallback, Suspense } from "react"
-import { useSearchParams, useRouter } from "next/navigation"
+import { useEffect, useRef, useState, useCallback } from "react"
+import { useRouter } from "next/navigation"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type FileKind = "pdf" | "image" | "unsupported"
+
+interface ViewerTarget {
+  jobId: string
+  fileIndex: string
+  name: string
+  token: string
+}
 
 function guessKind(name: string): FileKind {
   const ext = name.split(".").pop()?.toLowerCase() || ""
@@ -13,20 +20,10 @@ function guessKind(name: string): FileKind {
   return "unsupported"
 }
 
-// ─── Inner component (uses useSearchParams — must be inside Suspense) ─────────
-function ViewerInner() {
-  const params = useSearchParams()
+export default function ViewerPage() {
   const router = useRouter()
 
-  const jobId     = params.get("jobId")     || ""
-  const fileIndex = params.get("fileIndex") || "0"
-  const fileName  = params.get("name")      || ""
-  const token     = params.get("token")     || ""
-
-  const kind = guessKind(fileName)
-
-  const PREVIEW_SCALE = 1.4
-
+  const [target, setTarget]     = useState<ViewerTarget | null>(null)
   const [status, setStatus]     = useState<"loading" | "done" | "error">("loading")
   const [errorMsg, setErrorMsg] = useState("")
   const [pageNum, setPageNum]   = useState(1)
@@ -41,18 +38,23 @@ function ViewerInner() {
   const pdfDocRef    = useRef<any>(null)
   const renderTask   = useRef<any>(null)
 
+  const PREVIEW_SCALE = 1.4
+  const fileName = target?.name || ""
+  const fileIndex = target?.fileIndex || "0"
+  const kind: FileKind = fileName ? guessKind(fileName) : "unsupported"
+
   const backendUrl = (process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:4000").replace(/\/+$/, "")
-  const fileUrl    = `${backendUrl}/api/v1/shopkeeper/file/${jobId}/${fileIndex}`
 
   // ── Fetch binary from our server (auth protected) ─────────────────────────
-  const fetchBinary = useCallback(async (): Promise<ArrayBuffer> => {
+  const fetchBinary = useCallback(async (t: ViewerTarget): Promise<ArrayBuffer> => {
+    const fileUrl = `${backendUrl}/api/v1/shopkeeper/file/${t.jobId}/${t.fileIndex}`
     const res = await fetch(fileUrl, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${t.token}` },
       credentials: "include",
     })
     if (!res.ok) throw new Error(`Server returned ${res.status}`)
     return res.arrayBuffer()
-  }, [fileUrl, token])
+  }, [backendUrl])
 
   // ── Render one PDF page onto screen canvas (HiDPI crisp) ──────────────────
   const renderPage = useCallback(async (pdf: any, num: number, s: number) => {
@@ -83,10 +85,10 @@ function ViewerInner() {
   }, [])
 
   // ── Load PDF ───────────────────────────────────────────────────────────────
-  const loadPdf = useCallback(async () => {
+  const loadPdf = useCallback(async (t: ViewerTarget) => {
     setStatus("loading")
     try {
-      const buffer = await fetchBinary()
+      const buffer = await fetchBinary(t)
 
       // Dynamic import keeps the worker bundle lazy
       const pdfjsLib = await import("pdfjs-dist")
@@ -106,10 +108,10 @@ function ViewerInner() {
   }, [fetchBinary, renderPage])
 
   // ── Load Image ─────────────────────────────────────────────────────────────
-  const loadImage = useCallback(async () => {
+  const loadImage = useCallback(async (t: ViewerTarget) => {
     setStatus("loading")
     try {
-      const buffer = await fetchBinary()
+      const buffer = await fetchBinary(t)
       const blob   = new Blob([buffer])
       setImgSrc(URL.createObjectURL(blob))
       setStatus("done")
@@ -210,13 +212,68 @@ function ViewerInner() {
     }
   }, [status, printing, kind, imgSrc, fileName, cleanupPrintArea])
 
-  // ── Initial load ───────────────────────────────────────────────────────────
+  // ── Resolve viewer target from session/localStorage (keeps URL clean) ─────
   useEffect(() => {
-    if (!jobId || !token) { setErrorMsg("Missing params"); setStatus("error"); return }
-    if (kind === "pdf")        loadPdf()
-    else if (kind === "image") loadImage()
+    const urlParams = new URLSearchParams(window.location.search)
+    const paramJobId = urlParams.get("jobId")
+    const paramIndex = urlParams.get("fileIndex") || "0"
+    const paramName  = urlParams.get("name") || ""
+    const paramToken = urlParams.get("token") || ""
+
+    const authToken = paramToken || localStorage.getItem("token") || ""
+
+    if (paramJobId) {
+      const resolved = { jobId: paramJobId, fileIndex: paramIndex, name: paramName }
+      sessionStorage.setItem("viewerTarget", JSON.stringify(resolved))
+      window.history.replaceState(null, "", "/viewer")
+      setTarget({ ...resolved, token: authToken })
+      return
+    }
+
+    const sessionRaw = sessionStorage.getItem("viewerTarget")
+    const localRaw   = localStorage.getItem("viewerTarget")
+    const raw        = sessionRaw || localRaw
+
+    if (!sessionRaw && localRaw) {
+      sessionStorage.setItem("viewerTarget", localRaw)
+    }
+
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw)
+        setTarget({
+          jobId: parsed.jobId || "",
+          fileIndex: String(parsed.fileIndex ?? "0"),
+          name: parsed.name || "",
+          token: authToken,
+        })
+        return
+      } catch {
+        // fall through to empty target error
+      }
+    }
+
+    setTarget({ jobId: "", fileIndex: "0", name: "", token: authToken })
+  }, [])
+
+  // ── Load file once target is resolved ──────────────────────────────────────
+  useEffect(() => {
+    if (!target) return
+    if (!target.jobId || !target.token) {
+      setErrorMsg("No file selected. Please open a file from your dashboard.")
+      setStatus("error")
+      return
+    }
+    const detectedKind = guessKind(target.name)
+    if (detectedKind === "pdf")        loadPdf(target)
+    else if (detectedKind === "image") loadImage(target)
     else { setErrorMsg("Preview not available for this file type."); setStatus("error") }
-  }, [jobId, token, kind])   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [target, loadPdf, loadImage])
+
+  const handleBack = () => {
+    if (window.history.length > 1) router.back()
+    else router.push("/dashboard")
+  }
 
   // ── Re-render on page change ──────────────────────────────────────────────
   useEffect(() => {
@@ -270,7 +327,7 @@ function ViewerInner() {
       >
         <div className="flex items-center gap-3">
           <button
-            onClick={() => router.back()}
+            onClick={handleBack}
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium transition hover:shadow cursor-pointer"
             style={{ backgroundColor: "#fdecea", color: "#c0392b" }}
           >
@@ -359,7 +416,7 @@ function ViewerInner() {
             <p className="text-4xl mb-3">⚠️</p>
             <p className="font-semibold" style={{ color: "#c0392b" }}>{errorMsg}</p>
             <button
-              onClick={() => router.back()}
+              onClick={handleBack}
               className="mt-4 px-5 py-2 rounded-lg text-sm font-medium cursor-pointer"
               style={{ backgroundColor: "#c0392b", color: "#fff" }}
             >
@@ -416,24 +473,5 @@ function ViewerInner() {
         </p>
       </div>
     </div>
-  )
-}
-
-// ─── Default export wraps inner component in Suspense ─────────────────────────
-// Required by Next.js App Router when useSearchParams() is used in a page.
-export default function ViewerPage() {
-  return (
-    <Suspense
-      fallback={
-        <div
-          className="min-h-screen flex items-center justify-center"
-          style={{ backgroundColor: "#f8f9fa" }}
-        >
-          <p className="text-sm font-medium" style={{ color: "#6b7280" }}>Loading…</p>
-        </div>
-      }
-    >
-      <ViewerInner />
-    </Suspense>
   )
 }

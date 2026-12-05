@@ -108,6 +108,13 @@ export default function DashboardPage() {
     return `${Math.floor(diff / 86400)} days ago`
   }
 
+  const prepareViewer = (jobId: string, fileIndex: number, name: string) => {
+    localStorage.setItem(
+      "viewerTarget",
+      JSON.stringify({ jobId, fileIndex: String(fileIndex), name })
+    )
+  }
+
   return (
     <div className="min-h-screen" style={{ backgroundColor: "#f8f9fa" }}>
       <nav className="flex items-center justify-between px-4 md:px-6 py-3 md:py-4 shadow-sm" style={{ backgroundColor: "#fff", borderBottom: "1px solid #e5e7eb" }}>
@@ -191,9 +198,11 @@ export default function DashboardPage() {
                           </div>
                           {file.url ? (
                             <a
-                              href={`/viewer?jobId=${job.jobId}&fileIndex=${i}&name=${encodeURIComponent(file.name)}&token=${token}`}
+                              href="/viewer"
                               target="_blank"
                               rel="noreferrer"
+                              onMouseDown={() => prepareViewer(job.jobId, i, file.name)}
+                              onClick={() => prepareViewer(job.jobId, i, file.name)}
                               className="px-4 py-2 rounded-lg text-sm font-medium ml-4 transition hover:shadow-lg hover:scale-105 active:scale-95 cursor-pointer"
                               style={{ backgroundColor: "#d25042ff", color: "#fff", textDecoration: "none" }}
                             >👁️ View File</a>
