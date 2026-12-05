@@ -95,8 +95,8 @@ Customer scans QR → Opens upload page → Submits print order
 ### Customer (`/api/v1/customer`)
 | Method | Route | Description |
 |--------|-------|-------------|
-| GET | `/shop/:shopSlug` | Get shop details |
-| POST | `/create/:shopSlug` | Upload files & create print order |
+| GET | `/shop/:uniqueShopId` | Get shop details |
+| POST | `/create/:uniqueShopId` | Upload files & create print order |
 | GET | `/status/:id` | Track print status |
 | PUT | `/collected/:id` | Mark as collected (triggers file cleanup) |
 
@@ -145,7 +145,7 @@ PagePrint/
 │   │   ├── forgot-password/page.jsx
 │   │   ├── dashboard/page.jsx    # Order management
 │   │   ├── my-qr/page.jsx        # QR code download
-│   │   ├── shop/[shopSlug]/page.jsx  # Customer upload
+│   │   ├── shop/[uniqueShopId]/page.jsx  # Customer upload
 │   │   └── status/[jobId]/page.jsx   # Status tracking
 │   ├── components/
 │   └── services/api.js

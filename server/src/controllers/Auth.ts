@@ -127,9 +127,9 @@ export const signup = async (req: Request, res: Response): Promise<any> => {
 
     const hashedPass = await bcrypt.hash(password, 10)
 
-    const shopSlug = shopName.toLowerCase().replaceAll(" ", "-") + "-" + crypto.randomUUID();
+    const uniqueShopId = shopName.toLowerCase().replaceAll(" ", "-") + "-" + crypto.randomUUID();
 
-    const qrCode = await generateQR(shopSlug)
+    const qrCode = await generateQR(uniqueShopId)
 
     const user = await User.create({
       name,
@@ -138,7 +138,7 @@ export const signup = async (req: Request, res: Response): Promise<any> => {
       password: hashedPass,
       phone,
       shopAddress,
-      shopSlug,
+      uniqueShopId,
       qrCode,
     })
 

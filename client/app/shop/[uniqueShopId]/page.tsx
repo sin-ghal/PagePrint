@@ -7,7 +7,7 @@ interface Shop {
   ownerName?: string
 }
 
-async function getShop(shopSlug: string): Promise<Shop | null> {
+async function getShop(uniqueShopId: string): Promise<Shop | null> {
   // Server-side (SSR) fetch. Inside Docker, "localhost" resolves to the client
   // container itself (where nothing listens on 4000), so prefer the Docker
   // service hostname. BACKEND_INTERNAL_URL is server-only (not NEXT_PUBLIC_),
@@ -16,7 +16,7 @@ async function getShop(shopSlug: string): Promise<Shop | null> {
   const rawBase = process.env.BACKEND_INTERNAL_URL || process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:4000"
   const base = rawBase.trim().replace(/\/+$/, "")
   try {
-    const res = await fetch(`${base}/api/v1/customer/shop/${encodeURIComponent(shopSlug.trim())}`, {
+    const res = await fetch(`${base}/api/v1/customer/shop/${encodeURIComponent(uniqueShopId.trim())}`, {
       cache: "no-store",
     })
     if (!res.ok) return null
@@ -28,9 +28,9 @@ async function getShop(shopSlug: string): Promise<Shop | null> {
   }
 }
 
-export default async function ShopPage({ params }: { params: Promise<{ shopSlug: string }> }) {
-  const { shopSlug } = await params
-  const shop = await getShop(shopSlug)
+export default async function ShopPage({ params }: { params: Promise<{ uniqueShopId: string }> }) {
+  const { uniqueShopId } = await params
+  const shop = await getShop(uniqueShopId)
 
   if (!shop) {
     return (
@@ -55,14 +55,14 @@ export default async function ShopPage({ params }: { params: Promise<{ shopSlug:
         <p className="text-sm mt-3 font-medium" style={{ color: "#c0392b" }}>Upload your documents below</p>
       </div>
 
-      <UploadForm shopSlug={shopSlug} shop={shop} />
+      <UploadForm uniqueShopId={uniqueShopId} shop={shop} />
     </div>
   )
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ shopSlug: string }> }) {
-  const { shopSlug } = await params
-  const shop = await getShop(shopSlug)
+export async function generateMetadata({ params }: { params: Promise<{ uniqueShopId: string }> }) {
+  const { uniqueShopId } = await params
+  const shop = await getShop(uniqueShopId)
   return {
     title: shop ? `${shop.shopName} — PagePrint` : "Shop — PagePrint",
     description: shop ? `Upload and print your documents at ${shop.shopName}` : "PagePrint shop",

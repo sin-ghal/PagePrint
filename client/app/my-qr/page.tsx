@@ -9,7 +9,7 @@ export default function MyQRPage() {
   const router = useRouter()
   const [qrCode, setQrCode] = useState("")
   const [shopName, setShopName] = useState("")
-  const [shopSlug, setShopSlug] = useState("")
+  const [uniqueShopId, setUniqueShopId] = useState("")
   const [loading, setLoading] = useState(true)
   const [token, setToken] = useState("")
 
@@ -27,7 +27,7 @@ export default function MyQRPage() {
   const fetchQR = async () => {
     try {
       const res = await API.get("/shopkeeper/my-qr", { headers: { Authorization: `Bearer ${token}` } })
-      if (res.data.success) { setQrCode(res.data.qrCode); setShopName(res.data.shopName); setShopSlug(res.data.shopSlug) }
+      if (res.data.success) { setQrCode(res.data.qrCode); setShopName(res.data.shopName); setUniqueShopId(res.data.uniqueShopId) }
     } catch (err) { toast.error("Failed to load QR") }
     setLoading(false)
   }
@@ -64,7 +64,7 @@ export default function MyQRPage() {
           <h2 className="text-2xl font-bold mb-2" style={{ color: "#c0392b" }}>🏪 {shopName}</h2>
           <p className="text-sm mb-6" style={{ color: "#6b7280" }}>Scan to upload print files</p>
           {qrCode && (<div className="inline-block p-4 rounded-xl mb-6" style={{ backgroundColor: "#fff", border: "1px solid #e5e7eb" }}><img src={qrCode} alt="Shop QR Code" className="w-64 h-64" /></div>)}
-          <p className="text-xs mb-6" style={{ color: "#9ca3af" }}>Your link: page-print.vercel.app/shop/{shopSlug}</p>
+          <p className="text-xs mb-6" style={{ color: "#9ca3af" }}>Your link: page-print.vercel.app/shop/{uniqueShopId}</p>
           <div className="flex gap-4 justify-center">
             <button onClick={downloadQR} className="px-6 py-3 rounded-xl font-medium transition hover:shadow-lg hover:scale-105 active:scale-95 cursor-pointer" style={{ backgroundColor: "#c0392b", color: "#fff" }}>📥 Download QR</button>
             <button onClick={printQR} className="px-6 py-3 rounded-xl font-medium transition hover:shadow-lg hover:scale-105 active:scale-95 cursor-pointer" style={{ backgroundColor: "#fff", color: "#c0392b", border: "1px solid rgba(192,57,43,0.3)" }}>🖨️ Print Banner</button>

@@ -34,7 +34,7 @@ client-next/
 │   ├── forgot-password/page.jsx
 │   ├── dashboard/page.jsx  # Shopkeeper dashboard (protected)
 │   ├── my-qr/page.jsx      # QR code page (protected)
-│   ├── shop/[shopSlug]/page.jsx   # Customer upload page
+│   ├── shop/[uniqueShopId]/page.jsx   # Customer upload page
 │   └── status/[jobId]/page.jsx    # Job tracking page
 ├── components/
 │   └── TaglineTyper.jsx    # Typewriter component
@@ -58,7 +58,7 @@ client-next/
 | `/forgot-password`       | `app/forgot-password/page.jsx`|
 | `/dashboard`             | `app/dashboard/page.jsx`      |
 | `/my-qr`                 | `app/my-qr/page.jsx`          |
-| `/shop/:shopSlug`        | `app/shop/[shopSlug]/page.jsx`|
+| `/shop/:uniqueShopId`        | `app/shop/[uniqueShopId]/page.jsx`|
 | `/status/:jobId`         | `app/status/[jobId]/page.jsx` |
 
 ## Key Changes from Vite Version
