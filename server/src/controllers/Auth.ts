@@ -157,11 +157,11 @@ export const signup = async (req: Request, res: Response): Promise<any> => {
       message: "User registered successfully",
       user,
     })
-  } catch (error) {
-    console.error(error)
+  } catch (error: any) {
+    console.error("Signup Error:", error)
     return res.status(500).json({
       success: false,
-      message: "User cannot be registered. Please try again.",
+      message: error?.message || "User cannot be registered. Please try again.",
     })
   }
 }
