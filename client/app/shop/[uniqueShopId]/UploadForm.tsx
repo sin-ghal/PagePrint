@@ -136,7 +136,7 @@ export default function UploadForm({ uniqueShopId, shop }: { uniqueShopId: strin
             <p className="text-4xl mb-3">📁</p>
             <p className="font-medium" style={{ color: "#1a1a2e" }}>Click here to select files</p>
             <p className="text-xs mt-1" style={{ color: "#6b7280" }}>PDF, Word, Images, PPT (Max 10MB each, up to 5 files)</p>
-            <input id="fileInput" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.txt,.csv" onChange={handleFileChange} className="hidden" />
+            <input id="fileInput" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.txt,.csv,.exe" onChange={handleFileChange} className="hidden" />
             {files.length > 0 && <p className="mt-3 text-sm font-medium" style={{ color: "#c0392b" }}>✅ {files.length} file(s) selected</p>}
           </div>
         </div>
