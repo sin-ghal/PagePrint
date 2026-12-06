@@ -32,6 +32,7 @@ otpSchema.pre("save", async function () {
     )
   } catch (error) {
     console.log("Error occurred while sending email", error)
+    throw error
   }
 })
 

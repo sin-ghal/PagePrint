@@ -3,6 +3,7 @@ import User from "../models/Shopkeeper"
 import OTP from "../models/otp"
 import otpGenerator from "otp-generator"
 import bcrypt from "bcrypt"
+import crypto from "crypto"
 import jwt from "jsonwebtoken"
 import { generateQR } from "../utils/generateQR"
 
@@ -11,7 +12,7 @@ dotenv.config()
 
 export const generateOtp = async (req: Request, res: Response): Promise<any> => {
   try {
-    const { email } = req.body
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : ""
 
     if (!email) {
       return res.status(400).json({
@@ -61,13 +62,16 @@ export const signup = async (req: Request, res: Response): Promise<any> => {
     const {
       name,
       shopName,
-      email,
+      email: rawEmail,
       password,
       confirmPassword,
       phone,
       shopAddress,
-      otp,
+      otp: rawOtp,
     } = req.body
+
+    const email = typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : ""
+    const otp = rawOtp !== undefined && rawOtp !== null ? String(rawOtp).trim() : ""
 
     if (
       !name ||
@@ -123,24 +127,30 @@ export const signup = async (req: Request, res: Response): Promise<any> => {
       })
     }
 
-    await OTP.deleteMany({ email })
-
     const hashedPass = await bcrypt.hash(password, 10)
 
-    const uniqueShopId = shopName.toLowerCase().replaceAll(" ", "-") + "-" + crypto.randomUUID();
+    const cleanShopSlug =
+      shopName
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "shop"
+    const uniqueShopId = `${cleanShopSlug}-${crypto.randomUUID()}`
 
     const qrCode = await generateQR(uniqueShopId)
 
     const user = await User.create({
-      name,
-      shopName: shopName.toUpperCase(),
+      name: String(name).trim(),
+      shopName: String(shopName).trim().toUpperCase(),
       email,
       password: hashedPass,
-      phone,
-      shopAddress,
+      phone: String(phone).trim(),
+      shopAddress: String(shopAddress).trim(),
       uniqueShopId,
       qrCode,
     })
+
+    await OTP.deleteMany({ email })
 
     return res.status(200).json({
       success: true,
@@ -158,7 +168,9 @@ export const signup = async (req: Request, res: Response): Promise<any> => {
 
 export const login = async (req: Request, res: Response): Promise<any> => {
   try {
-    const { email, password } = req.body
+    const rawEmail = req.body?.email
+    const email = typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : ""
+    const { password } = req.body
 
     if (!email || !password) {
       return res.status(400).json({
@@ -219,7 +231,9 @@ export const login = async (req: Request, res: Response): Promise<any> => {
 
 export const resetPassword = async (req: Request, res: Response): Promise<any> => {
   try {
-    const { email, otp, newPassword } = req.body
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : ""
+    const otp = req.body?.otp !== undefined && req.body?.otp !== null ? String(req.body.otp).trim() : ""
+    const { newPassword } = req.body
 
     if (!email || !otp || !newPassword) {
       return res.status(400).json({

@@ -36,7 +36,8 @@ export default function RegisterPage() {
     }
     setLoading(true)
     try {
-      const res = await API.post("/auth/send-otp", { email: formData.email })
+      const cleanEmail = formData.email.trim().toLowerCase()
+      const res = await API.post("/auth/send-otp", { email: cleanEmail })
       if (res.data.success) {
         toast.success("OTP sent to your email")
         setStep(2)
@@ -50,15 +51,21 @@ export default function RegisterPage() {
 
   const handleSignup = async (e: FormEvent) => {
     e.preventDefault()
-    if (!otp) return toast.error("Enter OTP")
+    const cleanOtp = otp.replace(/\s+/g, "").trim()
+    if (!cleanOtp) return toast.error("Enter OTP")
     setLoading(true)
     try {
-      const res = await API.post("/auth/signup", { ...formData, otp })
+      const res = await API.post("/auth/signup", {
+        ...formData,
+        email: formData.email.trim().toLowerCase(),
+        otp: cleanOtp,
+      })
       if (res.data.success) {
         toast.success("Registered successfully!")
         router.push("/login")
       }
     } catch (err: any) {
+      console.log("Signup Error:", err)
       toast.error(err.response?.data?.message || "Signup failed")
     }
     setLoading(false)
@@ -170,12 +177,12 @@ export default function RegisterPage() {
                   <p className="text-sm" style={{ color: "#c0392b" }}>📧 Code sent to <span className="font-bold">{formData.email}</span></p>
                 </div>
                 <div>
-                  <input type="text" placeholder="● ● ● ● ● ●" value={otp} onChange={(e) => setOtp(e.target.value)} maxLength={6} className="w-full px-4 py-4 rounded-xl text-center text-2xl font-mono" style={{ backgroundColor: "#f9fafb", border: "1px solid #e5e7eb", letterSpacing: "0.5em", outline: "none" }} onFocus={(e) => e.currentTarget.style.borderColor = "#c0392b"} onBlur={(e) => e.currentTarget.style.borderColor = "#e5e7eb"} />
+                  <input type="text" placeholder="● ● ● ● ● ●" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\s+/g, ""))} maxLength={6} className="w-full px-4 py-4 rounded-xl text-center text-2xl font-mono" style={{ backgroundColor: "#f9fafb", border: "1px solid #e5e7eb", letterSpacing: "0.5em", outline: "none" }} onFocus={(e) => e.currentTarget.style.borderColor = "#c0392b"} onBlur={(e) => e.currentTarget.style.borderColor = "#e5e7eb"} />
                 </div>
                 <button type="submit" disabled={loading} className="w-full py-3 rounded-lg font-semibold transition-all" style={{ backgroundColor: "#c0392b", color: "#fff", opacity: loading ? 0.5 : 1 }}>
                   {loading ? "Verifying..." : "✓ Verify & Create Account"}
                 </button>
-                <button type="button" onClick={async () => { const toastId = toast.loading("Resending OTP..."); try { const res = await API.post("/auth/send-otp", { email: formData.email }); if (res.data.success) toast.success("OTP resent!", { id: toastId }) } catch (err: any) { toast.error(err.response?.data?.message || "Wait 1 minute before resending", { id: toastId }) } }} className="w-full text-sm font-medium transition hover:underline cursor-pointer" style={{ color: "#c0392b", background: "none", border: "none" }}>Resend OTP</button>
+                <button type="button" onClick={async () => { const toastId = toast.loading("Resending OTP..."); try { const res = await API.post("/auth/send-otp", { email: formData.email.trim().toLowerCase() }); if (res.data.success) toast.success("OTP resent!", { id: toastId }) } catch (err: any) { toast.error(err.response?.data?.message || "Wait 1 minute before resending", { id: toastId }) } }} className="w-full text-sm font-medium transition hover:underline cursor-pointer" style={{ color: "#c0392b", background: "none", border: "none" }}>Resend OTP</button>
                 <button type="button" onClick={() => setStep(1)} className="w-full text-sm transition" style={{ color: "#6b7280", background: "none", border: "none", cursor: "pointer" }}>← Back to form</button>
               </form>
             )}

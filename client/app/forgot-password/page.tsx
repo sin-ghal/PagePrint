@@ -19,7 +19,7 @@ export default function ForgotPasswordPage() {
     if (!email) return toast.error("Enter your email")
     setLoading(true)
     try {
-      const res = await API.post("/auth/send-otp", { email })
+      const res = await API.post("/auth/send-otp", { email: email.trim().toLowerCase() })
       if (res.data.success) {
         toast.success("OTP sent to your email")
         setStep(2)
@@ -32,11 +32,16 @@ export default function ForgotPasswordPage() {
 
   const handleReset = async (e: FormEvent) => {
     e.preventDefault()
-    if (!otp || !newPassword) return toast.error("All fields required")
+    const cleanOtp = otp.replace(/\s+/g, "").trim()
+    if (!cleanOtp || !newPassword) return toast.error("All fields required")
     if (newPassword.length < 6) return toast.error("Password must be 6+ characters")
     setLoading(true)
     try {
-      const res = await API.post("/auth/reset-password", { email, otp, newPassword })
+      const res = await API.post("/auth/reset-password", {
+        email: email.trim().toLowerCase(),
+        otp: cleanOtp,
+        newPassword,
+      })
       if (res.data.success) {
         toast.success("Password reset! Please login.")
         router.push("/login")
@@ -76,7 +81,7 @@ export default function ForgotPasswordPage() {
             <form onSubmit={handleReset} className="space-y-4">
               <div>
                 <label className="text-sm font-medium mb-1 block" style={{ color: "#374151" }}>OTP</label>
-                <input type="text" value={otp} onChange={(e) => setOtp(e.target.value)} maxLength={6} className="w-full px-3.5 py-3 rounded-lg text-sm text-center tracking-widest" style={{ border: "1px solid #e5e7eb", outline: "none" }} onFocus={(e) => e.currentTarget.style.borderColor = "#c0392b"} onBlur={(e) => e.currentTarget.style.borderColor = "#e5e7eb"} placeholder="Enter 6-digit OTP" />
+                <input type="text" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\s+/g, ""))} maxLength={6} className="w-full px-3.5 py-3 rounded-lg text-sm text-center tracking-widest" style={{ border: "1px solid #e5e7eb", outline: "none" }} onFocus={(e) => e.currentTarget.style.borderColor = "#c0392b"} onBlur={(e) => e.currentTarget.style.borderColor = "#e5e7eb"} placeholder="Enter 6-digit OTP" />
               </div>
               <div>
                 <label className="text-sm font-medium mb-1 block" style={{ color: "#374151" }}>New Password</label>
